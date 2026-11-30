@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDP Value Iteration Explorer</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#657086;--border:#dce2ec;--blue:#2563eb;--blue-light:#dbeafe;--green:#d1fae5;--green-ink:#065f46;--red:#fee2e2;--red-ink:#991b1b;--wall:#555d6b;--panel:#eef2f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}.header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.header h1{margin:0;font-size:clamp(24px,4vw,34px)}.sub{color:var(--muted)}.pill{background:#e8edff;color:#3346a8;padding:6px 12px;border-radius:999px;font-size:13px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 2px 6px #1a2b4408}.card h2,.card h3{margin:0 0 12px;font-size:18px}.gridworld{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:440px;margin:12px auto}.cell{aspect-ratio:1;border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff;position:relative;text-align:center;min-width:0}.cell.wall{background:var(--wall);color:white}.cell.goal{background:var(--green);color:var(--green-ink)}.cell.pit{background:var(--red);color:var(--red-ink)}.cell.agent{outline:3px solid var(--blue);outline-offset:-3px}.arrow{font-size:clamp(20px,4vw,30px);font-weight:700;line-height:1.1}.val{font-size:clamp(10px,2vw,13px);color:inherit}.legend{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}button{background:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 13px;color:var(--ink);font:inherit;cursor:pointer}button:hover{border-color:var(--blue)}button.primary{background:var(--blue);border-color:var(--blue);color:white}button:disabled{opacity:.45;cursor:default}.control{margin:12px 0}.control label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}.control input{width:100%;accent-color:var(--blue);margin-top:8px}.small{font-size:12px;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.metric{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}.metric span{display:block;font-size:12px;color:var(--muted)}.metric strong{font-size:22px}.explain{margin-top:16px}.equation{background:var(--panel);padding:12px;border-radius:9px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.progress{height:9px;background:var(--panel);border-radius:99px;overflow:hidden;margin:8px 0}.progress div{height:100%;background:var(--blue);width:0;transition:width .15s}.status{display:inline-block;background:var(--panel);padding:4px 9px;border-radius:999px;font-size:12px}.active{background:#e0e7ff;border-color:#9aaeff}.section{margin-top:20px}.definition-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.definition{background:var(--panel);padding:12px;border-radius:10px}.definition b{display:block;margin-bottom:4px}.foot{font-size:13px;color:var(--muted);margin-top:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.definition-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="header">
+<div><h1>Markov Decision Process</h1><div class="sub">Interactive explainer · Value Iteration · Grid World</div></div>
+<span class="pill">Beginner → Mathematical</span>
+</header>
+
+<div class="layout">
+<section class="card">
+<h2>1. Grid-world environment</h2>
+<div id="grid" class="gridworld" aria-label="Grid world"></div>
+<div class="legend"><span>🔵 Agent</span><span>🟩 Goal +10</span><span>🟥 Pit −10</span><span>⬛ Wall</span></div>
+<p class="small" style="text-align:center">Policy arrows show the best action currently estimated for each state.</p>
+</section>
+<section class="card">
+<h2>2. Simulation controls</h2>
+<div class="controls">
+<button id="step">Step →</button><button class="primary" id="run">▶ Run</button><button id="reset">↺ Reset</button>
+</div>
+<div class="control"><label>Discount factor γ <span id="gammaLabel">0.90</span></label><input id="gamma" type="range" min="0" max=".99" step=".05" value=".9"></div>
+<div class="control"><label>Unintended movement (slip) <span id="slipLabel">20%</span></label><input id="slip" type="range" min="0" max="50" step="5" value="20"></div>
+<div class="control"><label>Animation speed <span id="speedLabel">500 ms</span></label><input id="speed" type="range" min="100" max="1200" step="100" value="500"></div>
+<p class="small">Intended move probability = 1 − slip. The remaining probability is split between the two perpendicular directions.</p>
+<hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+<h3>Display options</h3>
+<div class="controls"><button id="valuesBtn" class="active">Show values</button><button id="policyBtn" class="active">Show policy</button><button id="agentBtn">Move agent</button></div>
+<div class="small" id="displayMode">Displaying values and policy.</div>
+</section>
+</div>
+
+<div class="metrics">
+<div class="metric"><span>Iteration</span><strong id="iter">0</strong></div>
+<div class="metric"><span>Maximum value change (Δ)</span><strong id="delta">0.0000</strong></div>
+<div class="metric"><span>Convergence</span><strong id="conv">0%</strong></div>
+<div class="metric"><span>Agent position</span><strong id="position">S(3,0)</strong></div>
+</div>
+
+<section class="card explain">
+<h2>3. What is happening?</h2>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span id="phase" class="status">Initialize values</span><span class="small">Convergence threshold: Δ &lt; 0.0001</span></div>
+<p id="explanation">Initially, all ordinary states have value 0. The agent has not learned which states are good or bad.</p>
+<div class="equation"><b>Bellman optimality update</b><br>V(s) ← maxₐ Σₛ′ P(s′ | s,a) [ R(s,a,s′) + γV(s′) ]</div>
+<p class="small">For each state, evaluate all actions and keep the action with the highest expected return.</p>
+<h3 class="section">Iteration progress</h3><div class="progress"><div id="progress"></div></div>
+</section>
+
+<section class="card section">
+<h2>4. MDP components</h2>
+<div class="definition-grid">
+<div class="definition"><b>States (S)</b>Every valid grid cell.</div>
+<div class="definition"><b>Actions (A)</b>Up, right, down, left.</div>
+<div class="definition"><b>Transition (P)</b>Probability of landing in next state.</div>
+<div class="definition"><b>Reward (R)</b>+10 goal, −10 pit, −0.04 ordinary move.</div>
+<div class="definition"><b>Discount (γ)</b>How much future rewards matter.</div>
+</div>
+<p class="foot">Terminal states are absorbing. Their values are fixed at +10 (goal) and −10 (pit). The wall blocks movement. Value Iteration uses the known transition/reward model—it is a planning algorithm, not a learning-from-experience algorithm.</p>
+</section>
+</div>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const N=16, WALL=5, GOAL=3, PIT=15, START=12;
+const dirs=[[-1,0,'↑'],[0,1,'→'],[1,0,'↓'],[0,-1,'←']];
+let gamma=.9,slip=.2,iteration=0,values=Array(N).fill(0),policy=Array(N).fill(1),agent=START,delta=0,timer=null;
+let showValues=true,showPolicy=true,showAgent=false;
+const terminal=s=>s===GOAL||s===PIT;
+function move(s,a){const [dr,dc]=dirs[a],r=Math.floor(s/4),c=s%4,nr=r+dr,nc=c+dc;if(nr<0||nr>=4||nc<0||nc>=4)return s;const ns=nr*4+nc;return ns===WALL?s:ns;}
+function reward(ns){return ns===GOAL?10:ns===PIT?-10:-.04;}
+function qValue(s,a,V){
+ const intended=move(s,a),left=move(s,(a+3)%4),right=move(s,(a+1)%4);
+ const ret=ns=>reward(ns)+gamma*(terminal(ns)?0:V[ns]);
+ return (1-slip)*ret(intended)+(slip/2)*ret(left)+(slip/2)*ret(right);
+}
+function update(){
+ const old=values.slice(),nextV=old.slice();let maxChange=0;
+ for(let s=0;s<N;s++){
+  if(s===WALL||terminal(s))continue;
+  let best=-Infinity,bestA=0;
+  for(let a=0;a<4;a++){const q=qValue(s,a,old);if(q>best){best=q;bestA=a;}}
+  nextV[s]=best;policy[s]=bestA;maxChange=Math.max(maxChange,Math.abs(best-old[s]));
+ }
+ values=nextV;iteration++;delta=maxChange;return delta;
+}
+function render(){
+ const grid=$('grid');grid.innerHTML='';
+ for(let s=0;s<N;s++){
+  const el=document.createElement('div');el.className='cell';
+  if(s===WALL){el.classList.add('wall');el.innerHTML='<b>■</b><small>Wall</small>';}
+  else if(s===GOAL){el.classList.add('goal');el.innerHTML='<b>★ Goal</b><small>+10</small>';}
+  else if(s===PIT){el.classList.add('pit');el.innerHTML='<b>☠ Pit</b><small>−10</small>';}
+  else{
+   if(showAgent&&s===agent)el.classList.add('agent');
+   let content='';
+   if(showAgent&&s===agent)content='<span class="arrow">🤖</span>';
+   else if(showPolicy)content='<span class="arrow">'+dirs[policy[s]][2]+'</span>';
+   if(showValues)content+='<span class="val">'+values[s].toFixed(2)+'</span>';
+   el.innerHTML=content||'<span class="small">·</span>';
+  }
+  grid.appendChild(el);
+ }
+ $('iter').textContent=iteration;$('delta').textContent=delta.toFixed(4);
+ $('conv').textContent=(delta<.0001&&iteration>0?'100%':Math.max(0,Math.min(99,100*(1-delta/(Math.abs(delta)+.1)))).toFixed(0)+'%');
+ $('position').textContent=`S(${Math.floor(agent/4)},${agent%4})`;
+ $('progress').style.width=Math.min(100,iteration/30*100)+'%';
+}
+function explain(){
+ if(iteration===0){$('phase').textContent='Initialize values';$('explanation').textContent='Every ordinary state starts with value 0. The goal and pit have fixed terminal values. The agent has not computed a policy yet.';}
+ else if(delta<.0001){$('phase').textContent='Converged ✓';$('explanation').textContent='The value estimates have stabilized. The arrows represent the greedy optimal policy for the current transition model and discount factor.';}
+ else{$('phase').textContent='Iteration '+iteration;$('explanation').textContent=`Each state was updated using the previous iteration’s values. Rewards propagate backward from terminal states. Largest change this iteration: ${delta.toFixed(4)}.`;}
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}$('run').textContent='▶ Run';}
+function step(){if(iteration>=500|| (iteration>0&&delta<.0001)){stop();return;}update();render();explain();if(delta<.0001)stop();}
+function run(){if(timer){stop();return;}$('run').textContent='⏸ Pause';timer=setInterval(()=>{step();if(delta<.0001)stop();},Number($('speed').value));}
+function reset(){stop();iteration=0;values=Array(N).fill(0);values[GOAL]=10;values[PIT]=-10;policy=Array(N).fill(1);agent=START;delta=0;render();explain();}
+$('step').onclick=step;$('run').onclick=run;$('reset').onclick=reset;
+$('gamma').oninput=e=>{gamma=Number(e.target.value);$('gammaLabel').textContent=gamma.toFixed(2);reset();};
+$('slip').oninput=e=>{slip=Number(e.target.value)/100;$('slipLabel').textContent=e.target.value+'%';reset();};
+$('speed').oninput=e=>{$('speedLabel').textContent=e.target.value+' ms';if(timer){stop();run();}};
+$('valuesBtn').onclick=()=>{showValues=!showValues;$('valuesBtn').classList.toggle('active',showValues);render();};
+$('policyBtn').onclick=()=>{showPolicy=!showPolicy;$('policyBtn').classList.toggle('active',showPolicy);render();};
+$('agentBtn').onclick=()=>{showAgent=!showAgent;if(showAgent){agent=move(agent,policy[agent]);if(terminal(agent))agent=START;}$('agentBtn').classList.toggle('active',showAgent);$('displayMode').textContent=showAgent?'Agent movement enabled. Click again to advance one step.':'Agent movement disabled.';render();};
+reset();
+})();
+</script>
+</body>
+</html>
