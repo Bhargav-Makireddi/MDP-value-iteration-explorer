@@ -54,6 +54,6 @@ $$
 
 1. Clone this repository or download [mdp_value_iteration_explainer.html](https://github.com/Bhargav-Makireddi/MDP-value-iteration-explorer/blob/main/mdp_value_iteration_explainer.html "mdp_value_iteration_explainer.html").
 
-2. Double-click [mdp_value_iteration_explainer.html](https://github.com/Bhargav-Makireddi/MDP-value-iteration-explorer/blob/main/mdp_value_iteration_explainer.html "mdp_value_iteration_explainer.html") to open it in any modern web browser.
+2. Double-click [mdp_value_iteration_explainer.html]("https://bhargav-makireddi.github.io/MDP-value-iteration-explorer/") to open it in any modern web browser.
 
 ### 
